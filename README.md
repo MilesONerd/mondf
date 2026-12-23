@@ -30,6 +30,7 @@ mondf apply --dry-run
 | `capture` | target → repo |
 | `diff` | compares repo and target |
 | `add` | declares a file or directory |
+| `untrack` | stops managing an item, leaving real files behind |
 | `prune` | removes orphans |
 | `init` | creates the dotfiles directory |
 

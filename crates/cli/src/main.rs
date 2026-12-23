@@ -1,4 +1,5 @@
 mod add;
+mod untrack;
 
 use std::env;
 use std::fs;
@@ -22,10 +23,12 @@ commands:
   diff [item...]      compare repo and target
   prune [item...]     remove orphans
   add <path>          declare a file or directory
+  untrack <item...>   stop managing items, leaving real files behind
   init [path]         create the dotfiles directory
 
 options:
   --mode <mode>  --name <name>  --source <path-in-repo>   (add)
+  --keep-source                                           (untrack)
   --repo <path>  --profile <name>  --dry-run  --force  -h, --help
 ";
 
@@ -65,6 +68,7 @@ struct Args {
     name: Option<String>,
     source: Option<PathBuf>,
     dry_run: bool,
+    keep_source: bool,
     force: bool,
 }
 
@@ -81,6 +85,7 @@ fn parse_args() -> Result<Option<Args>> {
             Long("name") => args.name = Some(parser.value()?.string()?),
             Long("source") => args.source = Some(parser.value()?.into()),
             Long("dry-run") => args.dry_run = true,
+            Long("keep-source") => args.keep_source = true,
             Long("force") => args.force = true,
             Value(v) if args.command.is_empty() => args.command = v.string()?,
             Value(v) => args.names.push(v.string()?),
@@ -309,7 +314,9 @@ fn run(args: Args) -> Result<bool> {
         init(&args, &home)?;
         return Ok(true);
     }
-    if !["status", "apply", "capture", "diff", "prune", "add"].contains(&args.command.as_str()) {
+    if !["status", "apply", "capture", "diff", "prune", "add", "untrack"]
+        .contains(&args.command.as_str())
+    {
         return Err(format!("unknown command: {}", args.command).into());
     }
 
@@ -324,6 +331,11 @@ fn run(args: Args) -> Result<bool> {
         args.profile = args.profile.or_else(|| env::var("MONDF_PROFILE").ok());
         add::run(&args, &repo, &home, current_os()?, &state_file)?;
         return Ok(true);
+    }
+    if args.command == "untrack" {
+        let mut args = args;
+        args.profile = args.profile.or_else(|| env::var("MONDF_PROFILE").ok());
+        return untrack::run(&args, &repo, &home, current_os()?, &state_dir);
     }
     let cfg = mondf_config::parse(&fs::read_to_string(repo.join("dotfiles.toml"))?)?;
     let explicit = args.profile.clone().or_else(|| env::var("MONDF_PROFILE").ok());

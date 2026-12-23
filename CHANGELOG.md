@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `untrack` command: restores real files and removes the item from the repo.
+
 ### Changed
 
 - `--force` now replaces a directory target, moving it to the backup first.

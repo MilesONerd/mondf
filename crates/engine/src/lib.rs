@@ -217,7 +217,7 @@ fn atomic_link(source: &Path, dest: &Path) -> Result<(), Error> {
     at(dest, result)
 }
 
-fn backup(path: &Path, dir: &Path) -> Result<(), Error> {
+pub fn backup(path: &Path, dir: &Path) -> Result<(), Error> {
     let to = dir.join(path.strip_prefix("/").unwrap_or(path));
     make_parent(&to)?;
     if path.is_symlink() {
@@ -275,6 +275,15 @@ fn move_to_backup(repo: &Path, path: &Path, dir: &Path) -> Result<(), Error> {
         }
         result => at(path, result),
     }
+}
+
+/// Replaces whatever link sits at the target with a real copy of the source.
+pub fn materialize(entry: &Entry) -> Result<(), Error> {
+    let mode = match entry.permissions {
+        Some(p) => p,
+        None => file_mode(&entry.source)?,
+    };
+    atomic_copy(&entry.source, &entry.dest, mode)
 }
 
 pub fn set_permissions(path: &Path, mode: u32) -> Result<(), Error> {

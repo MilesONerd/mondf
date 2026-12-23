@@ -211,3 +211,33 @@ fn force_never_moves_a_directory_that_holds_the_repo() {
     assert_eq!(code, 1, "{out}");
     assert_eq!(h.read("nest/repo/f"), "f\n");
 }
+
+#[test]
+fn untrack_leaves_a_real_file_and_removes_the_source() {
+    let h = Home::new("untrack", "# about n\n[[dot]]\nname='n'\nsource='cfg/n'\ntarget='.n'\n");
+    h.write(".dotfiles/cfg/n", "n\n");
+    assert_eq!(h.run(&["apply"]).0, 0);
+    let (code, out) = h.run(&["untrack", "n", "--dry-run"]);
+    assert_eq!(code, 0, "{out}");
+    assert!(h.0.join(".n").is_symlink() && h.0.join(".dotfiles/cfg/n").exists());
+    let (code, out) = h.run(&["untrack", "n"]);
+    assert_eq!(code, 0, "{out}");
+    assert!(!h.0.join(".n").is_symlink());
+    assert_eq!(h.read(".n"), "n\n");
+    assert!(!h.0.join(".dotfiles/cfg").exists());
+    let toml = h.read(".dotfiles/dotfiles.toml");
+    assert!(toml.contains("# about n") && !toml.contains("[[dot]]"), "{toml}");
+}
+
+#[test]
+fn untrack_keeps_a_diverged_copy_and_shows_the_diff() {
+    let h = Home::new("diverged", ZSH);
+    h.write(".dotfiles/zshrc", "repo\n");
+    h.write(".zshrc", "installed\n");
+    let (code, out) = h.run(&["untrack", "zsh"]);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("-repo") && out.contains("+installed"), "{out}");
+    assert_eq!(h.read(".zshrc"), "installed\n");
+    assert_eq!(h.read(".dotfiles/zshrc"), "repo\n");
+    assert!(!h.read(".dotfiles/dotfiles.toml").contains("[[dot]]"));
+}
