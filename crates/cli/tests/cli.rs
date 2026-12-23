@@ -205,10 +205,11 @@ fn force_never_moves_a_directory_that_holds_the_repo() {
     h.write("nest/repo/f", "f\n");
     h.write(
         "nest/repo/dotfiles.toml",
-        "[profile.l]\nos='linux'\n[[dot]]\nname='n'\nsource='f'\ntarget='nest'\n",
+        "[profile.l]\nos='linux'\n[profile.f]\nos='freebsd'\n[[dot]]\nname='n'\nsource='f'\ntarget='nest'\n",
     );
     let (code, out) = h.run(&["apply", "--force", "--repo", "nest/repo"]);
     assert_eq!(code, 1, "{out}");
+    assert!(out.contains("refusing to move it"), "{out}");
     assert_eq!(h.read("nest/repo/f"), "f\n");
 }
 
