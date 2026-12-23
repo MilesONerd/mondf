@@ -16,9 +16,13 @@ cp target/release/mondf ~/.local/bin/
 
 ## Verify a release
 
-Download the binary with `SHA256SUMS` or `BLAKE3SUMS`, then run one of:
+Releases are signed with an SSH key listed in [`allowed_signers`](allowed_signers). Get that file
+from the repository, not from the release. Download the binary, `SHA256SUMS` and `SHA256SUMS.sig`,
+check the signature, then the checksum:
 
 ```sh
+ssh-keygen -Y verify -f allowed_signers -I projects@milesonerd.aleeas.com \
+  -n file -s SHA256SUMS.sig < SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS
 b3sum --check BLAKE3SUMS   # needs both binaries
 ```
