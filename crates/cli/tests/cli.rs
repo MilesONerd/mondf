@@ -162,3 +162,12 @@ fn declaration_errors_are_readable() {
     assert_eq!(code, 2);
     assert!(out.contains("symlinks are not allowed outside home"), "{out}");
 }
+
+#[test]
+fn status_shows_the_mode_of_each_file() {
+    let h = Home::new("shows-mode", ZSH);
+    h.write(".dotfiles/zshrc", "a\n");
+    let (_, out) = h.run(&["status"]);
+    let line: Vec<_> = out.split_whitespace().collect();
+    assert_eq!(&line[..3], ["missing", "zsh", "copy"], "{out}");
+}

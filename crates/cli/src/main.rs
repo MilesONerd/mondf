@@ -158,7 +158,15 @@ fn label(s: Status) -> &'static str {
 }
 
 fn line(tag: &str, e: &Entry) {
-    println!("{tag:<15} {:<12} {}", e.item, e.dest.display());
+    println!("{tag:<15} {:<12} {:<12} {}", e.item, mode_name(e.mode), e.dest.display());
+}
+
+fn mode_name(mode: Mode) -> &'static str {
+    match mode {
+        Mode::Symlink => "symlink",
+        Mode::Copy => "copy",
+        Mode::CaptureOnly => "capture-only",
+    }
 }
 
 fn preview(entry: &Entry, action: Action) -> Result<()> {
@@ -195,7 +203,7 @@ fn prune(args: &Args, repo: &Path, cfg: &Config, home: &Path, state: &mut State)
         let removed = record.kind == "symlink"
             && engine::remove_orphan_link(repo, Path::new(&dest), &record.source, args.dry_run)?;
         let tag = if removed { "link-removed" } else { "forgotten" };
-        println!("{tag:<15} {:<12} {dest}", record.item);
+        println!("{tag:<15} {:<12} {:<12} {dest}", record.item, record.kind);
         if !args.dry_run
             && let Some(r) = state.repos.get_mut(&engine::key(repo))
         {
@@ -345,7 +353,7 @@ fn run(args: Args) -> Result<bool> {
 
     if args.command == "status" && args.names.is_empty() {
         for (dest, record) in orphans(&repo, &cfg, &home, &state)? {
-            println!("{:<15} {:<12} {dest}", "orphaned", record.item);
+            println!("{:<15} {:<12} {:<12} {dest}", "orphaned", record.item, record.kind);
             clean = false;
         }
     }
