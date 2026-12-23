@@ -49,6 +49,12 @@ mode = "copy"   # symlink (default), copy or capture-only
 
 Nothing is overwritten without `--force`, except when no content would be lost.
 
+## Documentation
+
+- [Specification](docs/specification.md)
+- [Contributing](CONTRIBUTING.md)
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+
 ## License
 
 MIT OR Apache-2.0.
