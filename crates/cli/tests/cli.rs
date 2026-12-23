@@ -1,0 +1,146 @@
+use std::fs;
+use std::path::PathBuf;
+use std::process::Command;
+
+struct Home(PathBuf);
+
+impl Home {
+    fn new(name: &str, toml: &str) -> Home {
+        let dir = std::env::temp_dir().join(format!("mondf-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join(".dotfiles")).unwrap();
+        let dir = fs::canonicalize(dir).unwrap();
+        let profiles =
+            "[profile.l]\nos='linux'\n[profile.f]\nos='freebsd'\n[profile.m]\nos='macos'\n";
+        fs::write(dir.join(".dotfiles/dotfiles.toml"), format!("{profiles}{toml}")).unwrap();
+        Home(dir)
+    }
+    fn write(&self, path: &str, text: &str) {
+        let path = self.0.join(path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    }
+    fn read(&self, path: &str) -> String {
+        fs::read_to_string(self.0.join(path)).unwrap()
+    }
+    fn run(&self, args: &[&str]) -> (i32, String) {
+        let out = Command::new(env!("CARGO_BIN_EXE_mondf"))
+            .args(args)
+            .current_dir(&self.0)
+            .env_clear()
+            .env("HOME", &self.0)
+            .output()
+            .unwrap();
+        let text = [out.stdout, out.stderr].concat();
+        (out.status.code().unwrap(), String::from_utf8_lossy(&text).into_owned())
+    }
+}
+
+impl Drop for Home {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+const ZSH: &str = "[[dot]]\nname='zsh'\nsource='zshrc'\ntarget='.zshrc'\nmode='copy'\n";
+
+#[test]
+fn force_shows_the_lost_content_and_keeps_a_backup() {
+    let h = Home::new("diff", ZSH);
+    h.write(".dotfiles/zshrc", "repo\n");
+    h.write(".zshrc", "mine\n");
+    let (code, out) = h.run(&["diff"]);
+    assert_eq!(code, 1);
+    assert!(out.contains("-repo") && out.contains("+mine"), "{out}");
+    assert_eq!(h.run(&["apply"]).0, 1);
+    assert_eq!(h.read(".zshrc"), "mine\n");
+    let (code, out) = h.run(&["apply", "--force"]);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("-mine") && out.contains("backup in"), "{out}");
+    assert_eq!(h.read(".zshrc"), "repo\n");
+}
+
+#[test]
+fn prune_removes_orphan_links_but_never_copies() {
+    let h = Home::new("prune", &format!("{ZSH}[[dot]]\nname='n'\nsource='n'\ntarget='.n'\n"));
+    h.write(".dotfiles/zshrc", "a\n");
+    h.write(".dotfiles/n/x", "x\n");
+    h.write(".dotfiles/n/y", "y\n");
+    assert_eq!(h.run(&["apply"]).0, 0);
+    fs::remove_file(h.0.join(".dotfiles/n/y")).unwrap();
+    h.write(".dotfiles/dotfiles.toml", "[profile.l]\nos='linux'\n[profile.f]\nos='freebsd'\n[profile.m]\nos='macos'\n[[dot]]\nname='n'\nsource='n'\ntarget='.n'\n");
+    assert!(h.run(&["status"]).1.contains("orphaned"));
+    let (code, out) = h.run(&["prune"]);
+    assert_eq!(code, 0, "{out}");
+    assert!(!h.0.join(".n/y").is_symlink());
+    assert_eq!(h.read(".zshrc"), "a\n");
+    assert_eq!(h.run(&["status"]).0, 0);
+}
+
+#[test]
+fn add_keeps_comments_links_files_and_refuses_secrets() {
+    let h = Home::new("add", "# my comment\n");
+    h.write(".config/kitty/kitty.conf", "k\n");
+    let (code, out) = h.run(&["add", ".config/kitty", "--source", "config/kitty"]);
+    assert_eq!(code, 0, "{out}");
+    assert!(h.0.join(".config/kitty/kitty.conf").is_symlink());
+    assert!(h.read(".dotfiles/dotfiles.toml").contains("# my comment"));
+    assert_eq!(h.run(&["status"]).0, 0);
+    h.write(".config/gh/hosts.yml", "token\n");
+    assert_eq!(h.run(&["add", ".config", "--source", "c"]).0, 2);
+    assert_eq!(h.run(&["add", ".config/gh", "--source", "gh"]).0, 2);
+    assert!(!h.0.join(".dotfiles/gh").exists());
+    assert_eq!(h.run(&["add", ".config/kitty", "--source", "k2"]).0, 2);
+}
+
+#[test]
+fn one_failing_file_does_not_stop_the_others() {
+    let h = Home::new(
+        "error",
+        "[[dot]]\nname='a'\nsource='a'\ntarget='blocker/a'\n[[dot]]\nname='b'\nsource='b'\ntarget='.b'\n",
+    );
+    h.write(".dotfiles/a", "a\n");
+    h.write(".dotfiles/b", "b\n");
+    h.write("blocker", "I am a file, not a directory\n");
+    let (code, out) = h.run(&["apply"]);
+    assert_eq!(code, 1, "{out}");
+    assert!(h.0.join(".b").is_symlink(), "{out}");
+}
+
+#[test]
+fn failed_add_leaves_nothing_in_the_repo() {
+    let h = Home::new("rollback", "");
+    h.write(".app/conf", "c\n");
+    // A directory where the temporary file goes makes writing dotfiles.toml fail.
+    fs::create_dir(h.0.join(".dotfiles/.dotfiles.toml.mondf")).unwrap();
+    let (code, out) = h.run(&["add", ".app", "--source", "app"]);
+    assert_eq!(code, 2, "{out}");
+    assert!(!h.0.join(".dotfiles/app").exists());
+    assert!(!h.0.join(".app/conf").is_symlink());
+}
+
+#[test]
+fn switching_from_symlink_to_copy_creates_a_real_file() {
+    let item = "[[dot]]\nname='z'\nsource='z'\ntarget='.z'\n";
+    let h = Home::new("mode", item);
+    h.write(".dotfiles/z", "z\n");
+    assert_eq!(h.run(&["apply"]).0, 0);
+    let toml = h.read(".dotfiles/dotfiles.toml");
+    h.write(".dotfiles/dotfiles.toml", &format!("{toml}mode='copy'\n"));
+    assert_eq!(h.run(&["apply"]).0, 0);
+    assert!(!h.0.join(".z").is_symlink());
+    assert_eq!(h.read(".z"), "z\n");
+}
+
+#[test]
+fn never_writes_through_a_parent_link_into_the_repo() {
+    let h = Home::new("parent", "[[dot]]\nname='n'\nsource='n'\ntarget='.n'\nmode='copy'\n");
+    h.write(".dotfiles/n/x", "x\n");
+    std::os::unix::fs::symlink(h.0.join(".dotfiles/n"), h.0.join(".n")).unwrap();
+    assert_eq!(h.run(&["apply"]).0, 1);
+    assert!(h.0.join(".n").is_symlink());
+    let (code, out) = h.run(&["apply", "--force"]);
+    assert_eq!(code, 0, "{out}");
+    assert!(!h.0.join(".n").is_symlink());
+    assert_eq!(h.read(".dotfiles/n/x"), "x\n");
+}

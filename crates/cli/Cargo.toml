@@ -1,0 +1,20 @@
+[package]
+name = "mondf-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+lexopt = "0.3.2"
+mondf-config = { version = "0.1.0", path = "../config" }
+mondf-engine = { version = "0.1.0", path = "../engine" }
+mondf-model = { version = "0.1.0", path = "../model" }
+mondf-plan = { version = "0.1.0", path = "../plan" }
+mondf-state = { version = "0.1.0", path = "../state" }
+toml_edit = "0.25.22"
+
+[[bin]]
+name = "mondf"
+path = "src/main.rs"
