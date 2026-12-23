@@ -171,3 +171,14 @@ fn status_shows_the_mode_of_each_file() {
     let line: Vec<_> = out.split_whitespace().collect();
     assert_eq!(&line[..3], ["missing", "zsh", "copy"], "{out}");
 }
+
+#[test]
+fn missing_repo_error_says_where_it_looked() {
+    let h = Home::new("lookup", "");
+    fs::remove_file(h.0.join(".dotfiles/dotfiles.toml")).unwrap();
+    let (code, out) = h.run(&["status"]);
+    assert_eq!(code, 2);
+    assert!(out.contains("and its parents") && out.contains(".dotfiles"), "{out}");
+    let (_, out) = h.run(&["status", "--repo", "nowhere"]);
+    assert!(out.contains("from --repo"), "{out}");
+}

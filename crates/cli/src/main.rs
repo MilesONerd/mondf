@@ -107,15 +107,29 @@ fn var(name: &str) -> Option<PathBuf> {
 
 fn find_repo(flag: Option<PathBuf>, home: &Path) -> Result<PathBuf> {
     let cwd = env::current_dir()?;
-    let chosen = flag
-        .or_else(|| var("MONDF_REPO"))
-        .or_else(|| {
-            cwd.ancestors().find(|p| p.join("dotfiles.toml").is_file()).map(Path::to_path_buf)
-        })
-        .unwrap_or_else(|| home.join(".dotfiles"));
-    if !chosen.join("dotfiles.toml").is_file() {
-        return Err(format!("no dotfiles.toml in {}; run `mondf init`", chosen.display()).into());
-    }
+    let explicit =
+        flag.map(|p| (p, "--repo")).or_else(|| var("MONDF_REPO").map(|p| (p, "MONDF_REPO")));
+    let chosen = match explicit {
+        Some((path, origin)) => {
+            if !path.join("dotfiles.toml").is_file() {
+                let msg = format!("no dotfiles.toml in {} (from {origin})", path.display());
+                return Err(format!("{msg}; run `mondf init {}`", path.display()).into());
+            }
+            path
+        }
+        None => {
+            let default = home.join(".dotfiles");
+            let has_toml = |p: &Path| p.join("dotfiles.toml").is_file();
+            let found = cwd.ancestors().chain([default.as_path()]).find(|p| has_toml(p));
+            found.map(Path::to_path_buf).ok_or_else(|| {
+                format!(
+                    "no dotfiles.toml found; looked in {} and its parents, then in {}; run `mondf init`",
+                    cwd.display(),
+                    default.display()
+                )
+            })?
+        }
+    };
     Ok(fs::canonicalize(chosen)?)
 }
 
