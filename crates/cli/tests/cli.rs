@@ -241,3 +241,13 @@ fn untrack_keeps_a_diverged_copy_and_shows_the_diff() {
     assert_eq!(h.read(".dotfiles/zshrc"), "repo\n");
     assert!(!h.read(".dotfiles/dotfiles.toml").contains("[[dot]]"));
 }
+
+#[test]
+fn version_flag_prints_the_package_version() {
+    let h = Home::new("version", "");
+    for flag in ["--version", "-V"] {
+        let (code, out) = h.run(&[flag]);
+        assert_eq!(code, 0, "{out}");
+        assert_eq!(out, format!("mondf {}\n", env!("CARGO_PKG_VERSION")));
+    }
+}

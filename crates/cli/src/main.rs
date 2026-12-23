@@ -29,7 +29,7 @@ commands:
 options:
   --mode <mode>  --name <name>  --source <path-in-repo>   (add)
   --keep-source                                           (untrack)
-  --repo <path>  --profile <name>  --dry-run  --force  -h, --help
+  --repo <path>  --profile <name>  --dry-run  --force  -h, --help  -V, --version
 ";
 
 const TEMPLATE: &str = "# mondf - https://gitlab.com/MilesONerd/mondf
@@ -79,6 +79,10 @@ fn parse_args() -> Result<Option<Args>> {
     while let Some(arg) = parser.next()? {
         match arg {
             Short('h') | Long("help") => return Ok(None),
+            Short('V') | Long("version") => {
+                println!("mondf {}", env!("CARGO_PKG_VERSION"));
+                std::process::exit(0);
+            }
             Long("repo") => args.repo = Some(parser.value()?.into()),
             Long("profile") => args.profile = Some(parser.value()?.string()?),
             Long("mode") => args.mode = Some(parser.value()?.string()?),

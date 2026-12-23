@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `untrack` command: restores real files and removes the item from the repo.
+- `--version` / `-V` flag.
 
 ### Changed
 
