@@ -1,9 +1,18 @@
 # mondf — MilesONerd Dotfiles
 
 A small dotfiles manager written in Rust: one binary and one `dotfiles.toml`.
-Still in development (0.1.0).
+Still in development.
 
 Repository: <https://gitlab.com/MilesONerd/mondf> · Mirror: <https://github.com/MilesONerd/mondf>
+
+## Install
+
+Each [release](https://github.com/MilesONerd/mondf/releases) has static Linux (`x86_64` musl) and
+FreeBSD (`x86_64`) binaries. [Verify](#verify-a-release) the download, then:
+
+```sh
+install -m 755 mondf-x86_64-linux-musl ~/.local/bin/mondf   # or mondf-x86_64-freebsd
+```
 
 ## Build
 
@@ -47,6 +56,16 @@ mondf apply --dry-run
 | `prune` | removes orphans |
 | `init` | creates the dotfiles directory |
 
+| Option | What it does |
+|---|---|
+| `--dry-run` | shows what would happen, writes nothing |
+| `--force` | overwrites diverged files, after showing and backing them up |
+| `--repo <path>` | uses this dotfiles directory |
+| `--profile <name>` | uses this profile |
+| `-h`, `--help` / `-V`, `--version` | help and version |
+
+`add` also takes `--mode`, `--name` and `--source`; `untrack` takes `--keep-source`.
+
 ## Example `dotfiles.toml`
 
 ```toml
@@ -60,7 +79,8 @@ target = ".zshrc"
 mode = "copy"   # symlink (default), copy or capture-only
 ```
 
-Nothing is overwritten without `--force`, except when no content would be lost.
+`apply` updates a copy without `--force` only if the target is unchanged since the last sync;
+`capture` does the same in the other direction. Diverged files need `--force`.
 
 ## Documentation
 

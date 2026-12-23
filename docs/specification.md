@@ -90,7 +90,8 @@ backup. `--keep-source` keeps everything, and a source shared with another item 
 
 ## Safety
 
-- Nothing is overwritten without `--force`, unless no content would be lost.
+- Diverged files are only overwritten with `--force`. Without it, `apply` and `capture` replace a
+  file only if it is unchanged since the last sync, or when no content would be lost.
 - `--force` shows what will be lost and backs it up under `mondf/backup/` in the state directory.
 - A directory that holds the repo or the backups is never moved.
 - Copies are written to a temporary file and renamed.
