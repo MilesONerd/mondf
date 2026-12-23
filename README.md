@@ -14,6 +14,15 @@ cargo build --release --locked
 cp target/release/mondf ~/.local/bin/
 ```
 
+## Verify a release
+
+Download the binary with `SHA256SUMS` or `BLAKE3SUMS`, then run one of:
+
+```sh
+sha256sum --check --ignore-missing SHA256SUMS
+b3sum --check BLAKE3SUMS   # needs both binaries
+```
+
 ## Usage
 
 ```sh

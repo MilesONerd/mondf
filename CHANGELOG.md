@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `untrack` command: restores real files and removes the item from the repo.
 - `--version` / `-V` flag.
+- `SHA256SUMS` file in releases, next to `BLAKE3SUMS`.
 
 ### Changed
 

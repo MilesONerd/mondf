@@ -81,6 +81,10 @@ jobs:
         run: |
           gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --dir dist
           cat dist/*/SUMS.* > BLAKE3SUMS
+          # SHA-256 for those without b3sum; names must match the release assets.
+          cp dist/*/mondf-* .
+          sha256sum mondf-* > SHA256SUMS
+          sha256sum --check SHA256SUMS
           # Notes: this version's CHANGELOG.md section. Without it the release fails.
           awk -v v="## [${GITHUB_REF_NAME#v}]" '
             index($0, v) == 1 { on = 1; next }
@@ -91,6 +95,6 @@ jobs:
         run: >-
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"
           --draft --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md
-          dist/linux-musl/mondf-x86_64-linux-musl dist/freebsd/mondf-x86_64-freebsd BLAKE3SUMS
+          mondf-x86_64-linux-musl mondf-x86_64-freebsd BLAKE3SUMS SHA256SUMS
       - name: Show the release
         run: gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"
