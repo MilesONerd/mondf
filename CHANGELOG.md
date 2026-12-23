@@ -1,0 +1,16 @@
+# Changelog
+
+All notable changes to this project are documented here.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- `init`, `status`, `apply`, `capture`, `diff`, `add` and `prune` commands.
+- `symlink`, `copy` and `capture-only` modes, with per-OS `targets`.
+- Three-hash divergence classification using BLAKE3.
+- Backup before `--force`, with a preview of the content that will be lost.
+- GitHub Actions CI (Linux and FreeBSD) and draft releases with `BLAKE3SUMS`.
