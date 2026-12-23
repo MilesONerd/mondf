@@ -1,0 +1,29 @@
+name: ci
+
+on: [push, pull_request]
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      # Manual checkout: no third-party actions.
+      - name: Checkout
+        run: |
+          git init -q .
+          git fetch -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_REF"
+          git checkout -q FETCH_HEAD
+      - name: Toolchain
+        run: rustup toolchain install # reads rust-toolchain.toml
+      - run: cargo fmt --all --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --locked
+      - name: MSRV
+        run: |
+          rustup toolchain install 1.88 --profile minimal
+          cargo +1.88 check --all-targets --locked
