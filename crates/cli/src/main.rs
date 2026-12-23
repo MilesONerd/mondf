@@ -186,6 +186,11 @@ fn mode_name(mode: Mode) -> &'static str {
 fn preview(entry: &Entry, action: Action) -> Result<()> {
     if let Ok(to) = fs::read_link(&entry.dest) {
         println!("  the target is a link to {}", to.display());
+    } else if entry.dest.is_dir() {
+        println!("  the target is a directory; it will be moved to the backup with:");
+        for e in fs::read_dir(&entry.dest)? {
+            println!("    {}", e?.file_name().to_string_lossy());
+        }
     } else if entry.dest.is_file() {
         let (old, new) = match action {
             Action::Capture { .. } => (&entry.source, &entry.dest),

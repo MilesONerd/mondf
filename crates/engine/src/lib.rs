@@ -17,8 +17,8 @@ pub enum Error {
     Io { path: PathBuf, source: io::Error },
     #[error("two files point to {}", .0.display())]
     Collision(PathBuf),
-    #[error("{} is a directory; remove it by hand", .0.display())]
-    IsDirectory(PathBuf),
+    #[error("{} holds the repo or the backup directory; refusing to move it", .0.display())]
+    Protected(PathBuf),
 }
 
 fn at<T>(path: &Path, r: io::Result<T>) -> Result<T, Error> {
@@ -228,6 +228,55 @@ fn backup(path: &Path, dir: &Path) -> Result<(), Error> {
     }
 }
 
+/// Canonical form of a path that may not exist yet.
+fn resolve(path: &Path) -> PathBuf {
+    if let Ok(p) = fs::canonicalize(path) {
+        return p;
+    }
+    match (path.parent(), path.file_name()) {
+        (Some(parent), Some(name)) => resolve(parent).join(name),
+        _ => path.to_path_buf(),
+    }
+}
+
+/// Copies a tree keeping symlinks. Fails on special files, which cannot be copied.
+fn copy_tree(from: &Path, to: &Path) -> Result<(), Error> {
+    let meta = at(from, fs::symlink_metadata(from))?;
+    if meta.is_dir() {
+        at(to, fs::create_dir(to))?;
+        for e in at(from, fs::read_dir(from))? {
+            let name = at(from, e)?.file_name();
+            copy_tree(&from.join(&name), &to.join(&name))?;
+        }
+        at(to, fs::set_permissions(to, meta.permissions()))
+    } else if meta.is_symlink() {
+        let link = at(from, fs::read_link(from))?;
+        at(to, symlink(link, to))
+    } else if meta.is_file() {
+        at(from, fs::copy(from, to)).map(drop)
+    } else {
+        at(from, Err(io::Error::other("special file, move it by hand")))
+    }
+}
+
+/// Moves `path` into the backup directory, copying first if it is on another filesystem.
+fn move_to_backup(repo: &Path, path: &Path, dir: &Path) -> Result<(), Error> {
+    let real = resolve(path);
+    if resolve(repo).starts_with(&real) || resolve(dir).starts_with(&real) {
+        return Err(Error::Protected(path.into()));
+    }
+    let to = dir.join(path.strip_prefix("/").unwrap_or(path));
+    make_parent(&to)?;
+    match fs::rename(path, &to) {
+        Err(e) if e.kind() == io::ErrorKind::CrossesDevices => {
+            // Nothing is removed unless the whole copy succeeded.
+            copy_tree(path, &to)?;
+            at(path, fs::remove_dir_all(path))
+        }
+        result => at(path, result),
+    }
+}
+
 pub fn set_permissions(path: &Path, mode: u32) -> Result<(), Error> {
     at(path, fs::set_permissions(path, fs::Permissions::from_mode(mode)))
 }
@@ -248,10 +297,12 @@ pub fn execute(repo: &Path, entry: &Entry, action: Action, backups: &Path) -> Re
         Action::Nothing | Action::Record | Action::Refuse => Ok(()),
         Action::Create => write(),
         Action::Replace { backup: keep } => {
-            if entry.dest.is_dir() && !entry.dest.is_symlink() {
-                return Err(Error::IsDirectory(entry.dest.clone()));
-            }
-            if keep {
+            // Directories and special files cannot be overwritten: they are moved away.
+            let meta = fs::symlink_metadata(&entry.dest);
+            let movable = meta.is_ok_and(|m| !m.is_file() && !m.is_symlink());
+            if movable {
+                move_to_backup(repo, &entry.dest, backups)?;
+            } else if keep {
                 backup(&entry.dest, backups)?;
             }
             write()
@@ -335,4 +386,22 @@ pub fn remove_orphan_link(
         at(dest, fs::remove_file(dest))?;
     }
     Ok(ours)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn copy_tree_keeps_links_and_contents() {
+        let root = std::env::temp_dir().join(format!("mondf-tree-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("a/sub")).unwrap();
+        fs::write(root.join("a/sub/f"), "x").unwrap();
+        symlink("sub/f", root.join("a/l")).unwrap();
+        copy_tree(&root.join("a"), &root.join("b")).unwrap();
+        assert_eq!(fs::read_to_string(root.join("b/sub/f")).unwrap(), "x");
+        assert_eq!(fs::read_link(root.join("b/l")).unwrap(), Path::new("sub/f"));
+        fs::remove_dir_all(&root).unwrap();
+    }
 }

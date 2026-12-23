@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `--force` now replaces a directory target, moving it to the backup first.
+
 ## [0.1.0] - 2026-12-23
 
 ### Added

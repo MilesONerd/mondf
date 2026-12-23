@@ -182,3 +182,32 @@ fn missing_repo_error_says_where_it_looked() {
     let (_, out) = h.run(&["status", "--repo", "nowhere"]);
     assert!(out.contains("from --repo"), "{out}");
 }
+
+#[test]
+fn force_replaces_a_directory_and_keeps_it_in_the_backup() {
+    let h = Home::new("dir", ZSH);
+    h.write(".dotfiles/zshrc", "repo\n");
+    h.write(".zshrc/inside", "keep me\n");
+    assert_eq!(h.run(&["apply"]).0, 1);
+    assert_eq!(h.read(".zshrc/inside"), "keep me\n");
+    let (code, out) = h.run(&["apply", "--force"]);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("inside"), "{out}");
+    assert_eq!(h.read(".zshrc"), "repo\n");
+    let backup = out.lines().find_map(|l| l.strip_prefix("backup in ")).unwrap();
+    let saved = PathBuf::from(backup).join(h.0.strip_prefix("/").unwrap()).join(".zshrc/inside");
+    assert_eq!(fs::read_to_string(saved).unwrap(), "keep me\n");
+}
+
+#[test]
+fn force_never_moves_a_directory_that_holds_the_repo() {
+    let h = Home::new("protect", "");
+    h.write("nest/repo/f", "f\n");
+    h.write(
+        "nest/repo/dotfiles.toml",
+        "[profile.l]\nos='linux'\n[[dot]]\nname='n'\nsource='f'\ntarget='nest'\n",
+    );
+    let (code, out) = h.run(&["apply", "--force", "--repo", "nest/repo"]);
+    assert_eq!(code, 1, "{out}");
+    assert_eq!(h.read("nest/repo/f"), "f\n");
+}
