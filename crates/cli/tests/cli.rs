@@ -144,3 +144,13 @@ fn never_writes_through_a_parent_link_into_the_repo() {
     assert!(!h.0.join(".n").is_symlink());
     assert_eq!(h.read(".dotfiles/n/x"), "x\n");
 }
+
+#[test]
+fn init_template_has_a_profile_for_every_system() {
+    let h = Home::new("init", "");
+    assert_eq!(h.run(&["init", "fresh"]).0, 0);
+    for profile in ["linux", "freebsd", "openbsd", "netbsd", "macos"] {
+        let (code, out) = h.run(&["status", "--repo", "fresh", "--profile", profile]);
+        assert_eq!(code, 0, "{out}");
+    }
+}

@@ -30,8 +30,21 @@ options:
 ";
 
 const TEMPLATE: &str = "# mondf - https://gitlab.com/MilesONerd/mondf
+# One profile per system, so the same repo works everywhere.
 [profile.linux]
 os = \"linux\"
+
+[profile.freebsd]
+os = \"freebsd\"
+
+[profile.openbsd]
+os = \"openbsd\"
+
+[profile.netbsd]
+os = \"netbsd\"
+
+[profile.macos]
+os = \"macos\"
 
 # [[dot]]
 # name = \"zshrc\"
