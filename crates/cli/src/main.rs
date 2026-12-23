@@ -301,8 +301,8 @@ fn run(args: Args) -> Result<bool> {
     let cfg = mondf_config::parse(&fs::read_to_string(repo.join("dotfiles.toml"))?)?;
     let explicit = args.profile.clone().or_else(|| env::var("MONDF_PROFILE").ok());
     let profile = select_profile(&cfg, explicit.as_deref(), current_os()?)
-        .map_err(|e| format!("profile: {e:?}"))?;
-    let active = active_items(&cfg, profile, &home).map_err(|e| format!("declaration: {e:?}"))?;
+        .map_err(|e| format!("profile: {e}"))?;
+    let active = active_items(&cfg, profile, &home).map_err(|e| format!("declaration: {e}"))?;
     if args.command != "prune"
         && let Some(n) = args.names.iter().find(|n| !active.iter().any(|a| &a.item.name == *n))
     {

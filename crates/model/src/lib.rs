@@ -56,6 +56,40 @@ pub enum Error {
     DuplicateTarget(PathBuf),
 }
 
+impl std::fmt::Display for Error {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Error::NoProfile => write!(
+                f,
+                "no profile declares this system; add a [profile.<name>] or use --profile"
+            ),
+            Error::AmbiguousProfile(names) => write!(
+                f,
+                "several profiles match this system ({}); choose one with --profile or MONDF_PROFILE",
+                names.join(", ")
+            ),
+            Error::UnknownProfile(name) => write!(f, "profile '{name}' is not declared"),
+            Error::DuplicateName(name) => write!(f, "two items are named '{name}'"),
+            Error::BadSource(name) => write!(
+                f,
+                "item '{name}': source must be a relative path inside the repo, without '..'"
+            ),
+            Error::BadTarget(name) => {
+                write!(f, "item '{name}': target must not be empty or contain '..'")
+            }
+            Error::SymlinkOutsideHome(name) => write!(
+                f,
+                "item '{name}': symlinks are not allowed outside home; use copy or capture-only"
+            ),
+            Error::DuplicateTarget(path) => {
+                write!(f, "two items have the same target: {}", path.display())
+            }
+        }
+    }
+}
+
+impl std::error::Error for Error {}
+
 /// `explicit` is `--profile` or `MONDF_PROFILE`, already resolved by the CLI.
 pub fn select_profile<'a>(
     cfg: &'a Config,

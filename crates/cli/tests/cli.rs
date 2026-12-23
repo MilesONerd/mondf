@@ -154,3 +154,11 @@ fn init_template_has_a_profile_for_every_system() {
         assert_eq!(code, 0, "{out}");
     }
 }
+
+#[test]
+fn declaration_errors_are_readable() {
+    let h = Home::new("msg", "[[dot]]\nname='a'\nsource='a'\ntarget='/etc/a'\n");
+    let (code, out) = h.run(&["status"]);
+    assert_eq!(code, 2);
+    assert!(out.contains("symlinks are not allowed outside home"), "{out}");
+}

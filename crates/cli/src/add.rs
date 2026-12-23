@@ -171,9 +171,8 @@ pub fn run(args: &Args, repo: &Path, home: &Path, os: Os, state_file: &Path) -> 
     // Validate the new declaration before writing anything.
     let new_cfg = mondf_config::parse(&updated)?;
     let profile = select_profile(&new_cfg, args.profile.as_deref(), os)
-        .map_err(|e| format!("profile: {e:?}"))?;
-    let active =
-        active_items(&new_cfg, profile, home).map_err(|e| format!("declaration: {e:?}"))?;
+        .map_err(|e| format!("profile: {e}"))?;
+    let active = active_items(&new_cfg, profile, home).map_err(|e| format!("declaration: {e}"))?;
 
     for rel in &files {
         println!("add             {name:<12} {}", source.join(rel).display());
