@@ -14,14 +14,38 @@ pub enum Error {
     Io(#[from] io::Error),
     #[error("corrupted state.lock: {0}")]
     Parse(#[from] toml::de::Error),
+    #[error("state.lock has version {0}, this mondf supports version {VERSION}; update mondf")]
+    Version(u32),
     #[error("state: {0}")]
     Write(#[from] toml::ser::Error),
 }
 
-#[derive(Debug, Default, Serialize, Deserialize)]
+/// Format version written to `state.lock`. Files without the field are version 1.
+const VERSION: u32 = 1;
+
+fn first_version() -> u32 {
+    1
+}
+
+/// Read on its own first, so a newer format is not reported as corruption.
+#[derive(Deserialize)]
+struct Header {
+    #[serde(default = "first_version")]
+    version: u32,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
 pub struct State {
+    #[serde(default = "first_version")]
+    version: u32,
     #[serde(default)]
     pub repos: BTreeMap<String, Repo>,
+}
+
+impl Default for State {
+    fn default() -> State {
+        State { version: VERSION, repos: BTreeMap::new() }
+    }
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -85,10 +109,18 @@ fn format_utc(secs: i64) -> String {
 impl State {
     pub fn load(path: &Path) -> Result<State, Error> {
         match fs::read_to_string(path) {
-            Ok(text) => Ok(toml::from_str(&text)?),
+            Ok(text) => State::parse(&text),
             Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(State::default()),
             Err(e) => Err(e.into()),
         }
+    }
+
+    fn parse(text: &str) -> Result<State, Error> {
+        let version = toml::from_str::<Header>(text)?.version;
+        if version != VERSION {
+            return Err(Error::Version(version));
+        }
+        Ok(toml::from_str(text)?)
     }
 
     pub fn save(&self, path: &Path) -> Result<(), Error> {
@@ -125,6 +157,25 @@ mod tests {
         ] {
             assert_eq!(format_utc(secs), expected, "{secs}");
         }
+    }
+
+    #[test]
+    fn reads_the_unversioned_format_and_saves_it_as_version_1() {
+        let old = "[repos.\"/r\".files.\"/h/.z\"]\nitem = 'z'\nsource = 'z'\nkind = 'copy'\n\
+                   hash = 'blake3:00'\nsynced_at = '2026-12-22T00:00:00Z'\n";
+        let state = State::parse(old).unwrap();
+        assert_eq!(state.repos["/r"].files["/h/.z"].item, "z");
+        let saved = toml::to_string(&state).unwrap();
+        assert!(saved.starts_with("version = 1\n"), "{saved}");
+        assert_eq!(State::parse(&saved).unwrap().repos["/r"].files.len(), 1);
+        assert!(toml::to_string(&State::default()).unwrap().starts_with("version = 1\n"));
+    }
+
+    #[test]
+    fn refuses_other_versions_even_with_an_unknown_layout() {
+        let newer = "version = 2\nrepos = 'something else'\n";
+        assert!(matches!(State::parse(newer), Err(Error::Version(2))));
+        assert!(matches!(State::parse("version = 0\n"), Err(Error::Version(0))));
     }
 
     #[test]

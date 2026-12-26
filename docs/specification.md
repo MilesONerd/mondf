@@ -47,6 +47,10 @@ Directory items are handled file by file. Extra files at the target are ignored.
 `$XDG_STATE_HOME/mondf/state.lock` (default `~/.local/state`) records each synced file, keyed by
 repo and target, with its BLAKE3 hash. Timestamps are RFC 3339 in UTC.
 
+The file carries a format `version`, currently `1`; a file without it is version 1. mondf refuses
+any other version and leaves the file untouched. Releases up to 0.2.0 ignore the field and drop it
+when they save.
+
 ## Divergence
 
 The target type is checked first, without following links. For `copy` and `capture-only`, the repo

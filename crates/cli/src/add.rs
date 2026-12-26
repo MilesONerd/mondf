@@ -174,6 +174,8 @@ pub fn run(args: &Args, repo: &Path, home: &Path, os: Os, state_file: &Path) -> 
         .map_err(|e| format!("profile: {e}"))?;
     let active = active_items(&new_cfg, profile, home).map_err(|e| format!("declaration: {e}"))?;
 
+    // Loaded before anything is written: an unreadable state must leave the repo untouched.
+    let mut state = State::load(state_file)?;
     for rel in &files {
         println!("add             {name:<12} {}", source.join(rel).display());
     }
@@ -206,7 +208,6 @@ pub fn run(args: &Args, repo: &Path, home: &Path, os: Os, state_file: &Path) -> 
 
     let added: Vec<_> = active.into_iter().filter(|a| a.item.name == name).collect();
     let entries: Vec<Entry> = engine::expand(repo, &added)?;
-    let mut state = State::load(state_file)?;
     for entry in &entries {
         // Same content as the repo: replacing it with a link loses nothing.
         if mode == Mode::Symlink {

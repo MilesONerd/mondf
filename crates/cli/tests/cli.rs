@@ -252,3 +252,20 @@ fn version_flag_prints_the_package_version() {
         assert_eq!(out, format!("mondf {}\n", env!("CARGO_PKG_VERSION")));
     }
 }
+
+#[test]
+fn a_newer_state_file_stops_before_anything_changes() {
+    let h = Home::new("newer", ZSH);
+    h.write(".dotfiles/zshrc", "a\n");
+    h.write(".app", "x\n");
+    h.write(".local/state/mondf/state.lock", "version = 2\n");
+    let toml = h.read(".dotfiles/dotfiles.toml");
+    for args in [&["apply"][..], &["add", ".app", "--source", "app"], &["untrack", "zsh"]] {
+        let (code, out) = h.run(args);
+        assert_eq!(code, 2, "{out}");
+        assert!(out.contains("update mondf"), "{out}");
+    }
+    assert!(!h.0.join(".zshrc").exists() && !h.0.join(".dotfiles/app").exists());
+    assert_eq!(h.read(".dotfiles/dotfiles.toml"), toml);
+    assert_eq!(h.read(".local/state/mondf/state.lock"), "version = 2\n");
+}
