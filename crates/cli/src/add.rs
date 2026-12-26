@@ -1,7 +1,9 @@
 //! `mondf add`: brings a file or directory into the repo and declares it.
 
+use std::collections::BTreeSet;
 use std::fs;
 use std::io::{self, IsTerminal, Write};
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Component, Path, PathBuf};
 
 use mondf_engine::{self as engine, Entry};
@@ -81,7 +83,32 @@ fn ask(default: &Path) -> Result<PathBuf> {
     })
 }
 
-fn declare(text: &str, name: &str, source: &str, target: &str, mode: Mode) -> Result<String> {
+/// The one mode shared by all `paths`, if it is worth declaring.
+fn unusual_mode(paths: &[PathBuf], common: &[u32], field: &str) -> Result<Option<u32>> {
+    let mut modes = BTreeSet::new();
+    for path in paths {
+        modes.insert(fs::metadata(path)?.permissions().mode() & 0o777);
+    }
+    if modes.iter().all(|m| common.contains(m)) {
+        return Ok(None);
+    }
+    match (modes.len(), modes.first()) {
+        (1, Some(&mode)) => Ok(Some(mode)),
+        _ => {
+            eprintln!("warning: modes differ, {field} not recorded");
+            Ok(None)
+        }
+    }
+}
+
+fn declare(
+    text: &str,
+    name: &str,
+    source: &str,
+    target: &str,
+    mode: Mode,
+    modes: [Option<u32>; 2],
+) -> Result<String> {
     let mut doc: DocumentMut = text.parse()?;
     let dots = doc
         .entry("dot")
@@ -96,6 +123,11 @@ fn declare(text: &str, name: &str, source: &str, target: &str, mode: Mode) -> Re
         Mode::Symlink => {}
         Mode::Copy => t["mode"] = value("copy"),
         Mode::CaptureOnly => t["mode"] = value("capture-only"),
+    }
+    for (field, bits) in ["permissions", "dir_permissions"].into_iter().zip(modes) {
+        if let Some(bits) = bits {
+            t[field] = value(format!("{bits:03o}"));
+        }
     }
     dots.push(t);
     Ok(doc.to_string())
@@ -167,7 +199,29 @@ pub fn run(args: &Args, repo: &Path, home: &Path, os: Os, state_file: &Path) -> 
     }
 
     let utf8 = |p: &Path| p.to_str().map(str::to_owned).ok_or("path is not UTF-8");
-    let updated = declare(&text, &name, &utf8(&source)?, &utf8(&target)?, mode)?;
+    let under = |rel: &Path| {
+        if rel.as_os_str().is_empty() { path.clone() } else { path.join(rel) }
+    };
+    let file_paths: Vec<PathBuf> = files.iter().map(|f| under(f)).collect();
+    let permissions = match mode {
+        Mode::Copy => unusual_mode(&file_paths, &[0o644, 0o755], "permissions")?,
+        _ => None,
+    };
+    let dir_permissions = if path.is_dir() && mode != Mode::CaptureOnly {
+        let dirs: BTreeSet<&Path> = files.iter().flat_map(|f| f.ancestors().skip(1)).collect();
+        let dir_paths: Vec<PathBuf> = dirs.into_iter().map(under).collect();
+        unusual_mode(&dir_paths, &[0o755], "dir_permissions")?.filter(|m| m & 0o700 == 0o700)
+    } else {
+        None
+    };
+    let updated = declare(
+        &text,
+        &name,
+        &utf8(&source)?,
+        &utf8(&target)?,
+        mode,
+        [permissions, dir_permissions],
+    )?;
     // Validate the new declaration before writing anything.
     let new_cfg = mondf_config::parse(&updated)?;
     let profile = select_profile(&new_cfg, args.profile.as_deref(), os)

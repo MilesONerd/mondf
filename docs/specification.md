@@ -76,7 +76,7 @@ Other states: `missing`, `broken-link`, `wrong-type`, `perms-changed`, `source-m
 | `apply` | repo → target; never writes `capture-only` targets |
 | `capture` | target → repo, for `copy` and `capture-only` |
 | `diff` | unified diff of diverged copies |
-| `add <path>` | copies into the repo and declares the item |
+| `add <path>` | copies into the repo and declares the item, recording unusual modes |
 | `untrack <item...>` | stops managing items |
 | `prune` | removes orphan links and state entries; never deletes copies |
 | `init [path]` | creates a commented `dotfiles.toml` |

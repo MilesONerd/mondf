@@ -322,3 +322,21 @@ fn status_shows_current_and_expected_modes() {
     assert_eq!(code, 1, "{out}");
     assert!(out.contains("perms-changed (644 -> 600)"), "{out}");
 }
+
+#[test]
+fn add_records_unusual_modes_only() {
+    let h = Home::new("add-modes", "");
+    h.write(".app/conf", "c\n");
+    h.write(".plain", "p\n");
+    chmod(h.0.join(".app"), 0o700);
+    chmod(h.0.join(".app/conf"), 0o600);
+    chmod(h.0.join(".plain"), 0o644);
+    let (code, out) = h.run(&["add", ".app", "--mode", "copy", "--source", "app"]);
+    assert_eq!(code, 0, "{out}");
+    let toml = h.read(".dotfiles/dotfiles.toml");
+    assert!(toml.contains("permissions = \"600\""), "{toml}");
+    assert!(toml.contains("dir_permissions = \"700\""), "{toml}");
+    let (code, out) = h.run(&["add", ".plain", "--mode", "copy", "--source", "plain"]);
+    assert_eq!(code, 0, "{out}");
+    assert_eq!(h.read(".dotfiles/dotfiles.toml").matches("permissions").count(), 2);
+}
