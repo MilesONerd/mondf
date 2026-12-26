@@ -7,11 +7,22 @@ Repository: <https://gitlab.com/MilesONerd/mondf> · Mirror: <https://github.com
 
 ## Install
 
-Each [release](https://github.com/MilesONerd/mondf/releases) has static Linux (`x86_64` musl) and
-FreeBSD (`x86_64`) binaries. [Verify](#verify-a-release) the download, then:
+Each [release](https://github.com/MilesONerd/mondf/releases) has binaries named
+`mondf-<arch>-<system>`:
+
+| System | Architectures |
+|---|---|
+| Linux (static musl) | `x86_64`, `aarch64`, `riscv64` |
+| macOS | `x86_64`, `aarch64` |
+| FreeBSD 15.1 | `x86_64`, `aarch64`, `riscv64` (when available) |
+| OpenBSD 8.0 | `x86_64`, `aarch64`, `riscv64` |
+| NetBSD 11 | `x86_64`, `aarch64` |
+| DragonFly BSD 6.4 | `x86_64` |
+
+[Verify](#verify-a-release) the download, then:
 
 ```sh
-install -m 755 mondf-x86_64-linux-musl ~/.local/bin/mondf   # or mondf-x86_64-freebsd
+install -m 755 mondf-x86_64-linux-musl ~/.local/bin/mondf   # pick your platform
 ```
 
 ## Build

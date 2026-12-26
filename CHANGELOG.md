@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - DragonFly BSD support.
+- CI and release binaries for Linux, macOS, FreeBSD, OpenBSD, NetBSD and DragonFly BSD on
+  several architectures.
 - Format `version` in `state.lock`. Existing files are read as version 1, and unknown versions are
   refused.
 
