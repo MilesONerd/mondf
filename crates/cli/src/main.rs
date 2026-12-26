@@ -270,8 +270,11 @@ fn handle(
     }
 
     if args.command == "status" {
-        let tag = if perms.is_some() { "perms-changed" } else { label(status) };
-        line(tag, entry);
+        let tag = match perms {
+            Some((now, want)) => format!("perms-changed ({now:03o} -> {want:03o})"),
+            None => label(status).to_string(),
+        };
+        line(&tag, entry);
         return Ok(tag == "ok");
     }
 
@@ -297,8 +300,8 @@ fn handle(
         eprintln!("  reason: {}", label(status));
         return Ok(false);
     }
-    if let (Some(mode), "apply") = (perms, args.command.as_str()) {
-        line("permissions", entry);
+    if let (Some((now, mode)), "apply") = (perms, args.command.as_str()) {
+        line(&format!("permissions ({now:03o} -> {mode:03o})"), entry);
         if !args.dry_run {
             engine::set_permissions(&entry.dest, mode)?;
         }

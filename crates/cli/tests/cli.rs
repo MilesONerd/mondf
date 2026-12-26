@@ -311,3 +311,14 @@ fn dir_permissions_are_reported_and_applied() {
     assert_eq!(h.run(&["apply"]).0, 0);
     assert_eq!(mode_of(h.0.join(".n/sub")), 0o700);
 }
+
+#[test]
+fn status_shows_current_and_expected_modes() {
+    let h = Home::new("numbers", &format!("{ZSH}permissions='600'\n"));
+    h.write(".dotfiles/zshrc", "a\n");
+    assert_eq!(h.run(&["apply"]).0, 0);
+    chmod(h.0.join(".zshrc"), 0o644);
+    let (code, out) = h.run(&["status"]);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("perms-changed (644 -> 600)"), "{out}");
+}

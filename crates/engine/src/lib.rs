@@ -163,8 +163,8 @@ fn file_mode(path: &Path) -> Result<u32, Error> {
     Ok(at(path, fs::metadata(path))?.permissions().mode() & 0o7777)
 }
 
-/// The mode the target should have, if it differs from the current one.
-pub fn wrong_permissions(entry: &Entry, f: &Facts) -> Result<Option<u32>, Error> {
+/// Current and expected mode of the target, if they differ.
+pub fn wrong_permissions(entry: &Entry, f: &Facts) -> Result<Option<(u32, u32)>, Error> {
     if entry.mode != Mode::Copy || mondf_plan::status(f) != Status::Ok {
         return Ok(None);
     }
@@ -174,7 +174,7 @@ pub fn wrong_permissions(entry: &Entry, f: &Facts) -> Result<Option<u32>, Error>
         None if file_mode(&entry.source)? & 0o111 != 0 => now | 0o100,
         None => now & !0o111,
     };
-    Ok((want != now).then_some(want))
+    Ok((want != now).then_some((now, want)))
 }
 
 fn temp_path(dest: &Path) -> PathBuf {
