@@ -35,6 +35,7 @@ mode = "copy"
 | `mode` | no | `symlink` (default), `copy` or `capture-only` |
 | `profiles` | no | profiles where the item applies; empty means all |
 | `permissions` | no | octal mode for `copy` targets |
+| `dir_permissions` | no | octal mode for the directories of a directory item; needs owner `rwx` |
 
 `os` is one of `linux`, `freebsd`, `openbsd`, `netbsd`, `dragonfly` or `macos`. The profile is taken from
 `--profile`, then `MONDF_PROFILE`, then the running system. Unknown fields, duplicate names,

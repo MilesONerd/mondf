@@ -1,6 +1,6 @@
 //! Reads the disk, asks `mondf-plan` what to do and does it.
 
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::ffi::OsString;
 use std::fs;
 use std::io::{self, Write};
@@ -19,6 +19,8 @@ pub enum Error {
     Collision(PathBuf),
     #[error("{} holds the repo or the backup directory; refusing to move it", .0.display())]
     Protected(PathBuf),
+    #[error("item '{0}': dir_permissions needs a directory source")]
+    NotADirectory(String),
 }
 
 fn at<T>(path: &Path, r: io::Result<T>) -> Result<T, Error> {
@@ -284,6 +286,52 @@ pub fn materialize(entry: &Entry) -> Result<(), Error> {
         None => file_mode(&entry.source)?,
     };
     atomic_copy(&entry.source, &entry.dest, mode)
+}
+
+/// A directory of an item that declares `dir_permissions`.
+#[derive(Debug)]
+pub struct Dir {
+    pub item: String,
+    pub dest: PathBuf,
+    pub mode: u32,
+}
+
+/// The target directories whose mode mondf controls: the item root and those holding its files.
+pub fn dirs(repo: &Path, active: &[Active]) -> Result<Vec<Dir>, Error> {
+    let mut out = Vec::new();
+    for a in active {
+        let Some(mode) = a.item.dir_permissions else { continue };
+        if a.item.mode == Mode::CaptureOnly {
+            continue;
+        }
+        let root = repo.join(&a.item.source);
+        if root.is_file() {
+            return Err(Error::NotADirectory(a.item.name.clone()));
+        }
+        if !root.is_dir() {
+            continue;
+        }
+        let mut files = Vec::new();
+        walk(&root, Path::new(""), &mut files)?;
+        let relative: BTreeSet<&Path> = files.iter().flat_map(|f| f.ancestors().skip(1)).collect();
+        for rel in relative {
+            let dest = if rel.as_os_str().is_empty() { a.dest.clone() } else { a.dest.join(rel) };
+            out.push(Dir { item: a.item.name.clone(), dest, mode });
+        }
+    }
+    Ok(out)
+}
+
+/// Current mode of a directory, if it differs. Links and absent directories are left alone.
+pub fn wrong_dir_permissions(repo: &Path, dir: &Dir) -> Option<u32> {
+    let meta = fs::symlink_metadata(&dir.dest).ok()?;
+    if !meta.is_dir() || parent_link(repo, &dir.dest).is_some() {
+        return None;
+    }
+    // Inherited setgid and sticky bits only count when the declaration mentions special bits.
+    let mask = if dir.mode > 0o777 { 0o7777 } else { 0o777 };
+    let now = meta.permissions().mode() & mask;
+    (now != dir.mode).then_some(now)
 }
 
 pub fn set_permissions(path: &Path, mode: u32) -> Result<(), Error> {

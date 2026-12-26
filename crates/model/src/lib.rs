@@ -37,6 +37,8 @@ pub struct Item {
     /// Empty means every profile.
     pub profiles: Vec<String>,
     pub permissions: Option<u32>,
+    /// Mode of the directories of a directory item.
+    pub dir_permissions: Option<u32>,
 }
 
 #[derive(Debug, Clone, Default)]

@@ -1,4 +1,5 @@
 use std::fs;
+use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -283,4 +284,30 @@ fn short_dry_run_writes_nothing() {
     assert_eq!(code, 0, "{out}");
     assert!(out.contains("create"), "{out}");
     assert!(!h.0.join(".zshrc").exists());
+}
+
+fn mode_of(path: PathBuf) -> u32 {
+    fs::metadata(path).unwrap().permissions().mode() & 0o777
+}
+
+fn chmod(path: PathBuf, mode: u32) {
+    fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();
+}
+
+#[test]
+fn dir_permissions_are_reported_and_applied() {
+    let h =
+        Home::new("dirs", "[[dot]]\nname='n'\nsource='n'\ntarget='.n'\ndir_permissions='700'\n");
+    h.write(".dotfiles/n/sub/f", "f\n");
+    assert_eq!(h.run(&["apply"]).0, 0);
+    assert_eq!(mode_of(h.0.join(".n")), 0o700);
+    assert_eq!(mode_of(h.0.join(".n/sub")), 0o700);
+    chmod(h.0.join(".n/sub"), 0o755);
+    let (code, out) = h.run(&["status"]);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("perms-changed (755 -> 700)"), "{out}");
+    assert_eq!(h.run(&["apply", "-n"]).0, 0);
+    assert_eq!(mode_of(h.0.join(".n/sub")), 0o755);
+    assert_eq!(h.run(&["apply"]).0, 0);
+    assert_eq!(mode_of(h.0.join(".n/sub")), 0o700);
 }

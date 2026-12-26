@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `dir_permissions` field for the directories of a directory item. Releases up to 0.3.0 reject a
+  `dotfiles.toml` that uses it.
+
 ## [0.3.0] - 2026-12-26
 
 ### Added

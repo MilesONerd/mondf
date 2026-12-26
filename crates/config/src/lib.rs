@@ -12,6 +12,8 @@ pub enum Error {
     Toml(#[from] toml::de::Error),
     #[error("invalid permissions in '{0}': use octal, e.g. \"600\"")]
     Permissions(String),
+    #[error("dir_permissions of '{0}' must give the owner rwx, e.g. \"700\"")]
+    DirPermissions(String),
 }
 
 #[derive(Deserialize)]
@@ -75,6 +77,7 @@ struct RawDot {
     #[serde(default)]
     profiles: Vec<String>,
     permissions: Option<String>,
+    dir_permissions: Option<String>,
 }
 
 pub fn parse(text: &str) -> Result<Config, Error> {
@@ -83,15 +86,20 @@ pub fn parse(text: &str) -> Result<Config, Error> {
         raw.profile.into_iter().map(|(name, p)| Profile { name, os: p.os.into() }).collect();
     let mut items = Vec::new();
     for d in raw.dot {
-        let permissions = match &d.permissions {
-            None => None,
-            Some(s) => Some(
-                u32::from_str_radix(s, 8)
-                    .ok()
-                    .filter(|m| *m <= 0o7777)
-                    .ok_or_else(|| Error::Permissions(d.name.clone()))?,
-            ),
+        let octal = |value: &Option<String>| match value {
+            None => Ok(None),
+            Some(s) => u32::from_str_radix(s, 8)
+                .ok()
+                .filter(|m| *m <= 0o7777)
+                .map(Some)
+                .ok_or_else(|| Error::Permissions(d.name.clone())),
         };
+        let permissions = octal(&d.permissions)?;
+        let dir_permissions = octal(&d.dir_permissions)?;
+        // Without full owner access mondf could not manage the directory afterwards.
+        if dir_permissions.is_some_and(|m| m & 0o700 != 0o700) {
+            return Err(Error::DirPermissions(d.name));
+        }
         items.push(Item {
             name: d.name,
             source: d.source,
@@ -104,6 +112,7 @@ pub fn parse(text: &str) -> Result<Config, Error> {
             },
             profiles: d.profiles,
             permissions,
+            dir_permissions,
         });
     }
     Ok(Config { profiles, items })

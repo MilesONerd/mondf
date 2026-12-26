@@ -374,6 +374,13 @@ fn run(args: Args) -> Result<bool> {
         .collect();
     let mut clean = true;
 
+    // Read before anything is written, so a bad declaration stops the run early.
+    let dirs = if ["status", "apply"].contains(&args.command.as_str()) {
+        engine::dirs(&repo, &active)?
+    } else {
+        Vec::new()
+    };
+
     for entry in &entries {
         // An error stops this file, not the whole run.
         match handle(&args, &repo, &mut state, entry, &backups) {
@@ -387,6 +394,23 @@ fn run(args: Args) -> Result<bool> {
         // Save after each file so a later error does not lose finished work.
         if !args.dry_run && ["apply", "capture"].contains(&args.command.as_str()) {
             state.save(&state_file)?;
+        }
+    }
+
+    // After the files, so directories created by this run are covered.
+    for dir in dirs.iter().filter(|d| args.names.is_empty() || args.names.contains(&d.item)) {
+        let Some(now) = engine::wrong_dir_permissions(&repo, dir) else { continue };
+        let apply = args.command == "apply";
+        let tag = if apply { "permissions" } else { "perms-changed" };
+        let tag = format!("{tag} ({now:03o} -> {:03o})", dir.mode);
+        println!("{tag:<15} {:<12} {:<12} {}", dir.item, "dir", dir.dest.display());
+        if !apply {
+            clean = false;
+        } else if !args.dry_run
+            && let Err(e) = engine::set_permissions(&dir.dest, dir.mode)
+        {
+            eprintln!("  {e}");
+            clean = false;
         }
     }
 
