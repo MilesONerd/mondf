@@ -93,6 +93,11 @@ mode = "copy"   # symlink (default), copy or capture-only
 `apply` updates a copy without `--force` only if the target is unchanged since the last sync;
 `capture` does the same in the other direction. Diverged files need `--force`.
 
+## Permissions
+
+Use `permissions` and `dir_permissions` to keep modes such as `600` and `700`. Read the
+[limitations](docs/specification.md#permission-limitations) first.
+
 ## Documentation
 
 - [Specification](docs/specification.md)

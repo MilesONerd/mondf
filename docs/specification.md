@@ -43,6 +43,20 @@ duplicate targets, `..` in paths and symlinks outside home are errors.
 
 Directory items are handled file by file. Extra files at the target are ignored.
 
+## Permission limitations
+
+- `permissions` is one value per item. If the files of a directory item need different modes, `add`
+  warns and records nothing; declare the sensitive file as a separate item.
+- `add` records what it finds. With `umask 002`, new files are `664`, so that value is recorded:
+  review `dotfiles.toml` afterwards.
+- `permissions` only applies to `copy` items. A symlink has the mode of the file in the repo, and
+  `capture-only` targets are never changed.
+- `dir_permissions` covers the item root and the subdirectories that hold its files, never the
+  directories above the item.
+- Git keeps only the executable bit. Declare any other mode that must survive a clone.
+- Releases up to 0.3.0 reject a `dotfiles.toml` that uses `dir_permissions`. Update every machine
+  that shares the repo before using it.
+
 ## State
 
 `$XDG_STATE_HOME/mondf/state.lock` (default `~/.local/state`) records each synced file, keyed by
