@@ -274,3 +274,13 @@ fn a_newer_state_file_stops_before_anything_changes() {
     assert_eq!(h.read(".dotfiles/dotfiles.toml"), toml);
     assert_eq!(h.read(".local/state/mondf/state.lock"), "version = 2\n");
 }
+
+#[test]
+fn short_dry_run_writes_nothing() {
+    let h = Home::new("short-dry-run", ZSH);
+    h.write(".dotfiles/zshrc", "a\n");
+    let (code, out) = h.run(&["apply", "-n"]);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("create"), "{out}");
+    assert!(!h.0.join(".zshrc").exists());
+}

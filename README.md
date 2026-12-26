@@ -69,7 +69,7 @@ mondf apply --dry-run
 
 | Option | What it does |
 |---|---|
-| `--dry-run` | shows what would happen, writes nothing |
+| `-n`, `--dry-run` | shows what would happen, writes nothing |
 | `--force` | overwrites diverged files, after showing and backing them up |
 | `--repo <path>` | uses this dotfiles directory |
 | `--profile <name>` | uses this profile |

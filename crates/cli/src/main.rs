@@ -29,7 +29,7 @@ commands:
 options:
   --mode <mode>  --name <name>  --source <path-in-repo>   (add)
   --keep-source                                           (untrack)
-  --repo <path>  --profile <name>  --dry-run  --force  -h, --help  -V, --version
+  --repo <path>  --profile <name>  -n, --dry-run  --force  -h, --help  -V, --version
 ";
 
 const TEMPLATE: &str = "# mondf - https://gitlab.com/MilesONerd/mondf
@@ -91,7 +91,7 @@ fn parse_args() -> Result<Option<Args>> {
             Long("mode") => args.mode = Some(parser.value()?.string()?),
             Long("name") => args.name = Some(parser.value()?.string()?),
             Long("source") => args.source = Some(parser.value()?.into()),
-            Long("dry-run") => args.dry_run = true,
+            Short('n') | Long("dry-run") => args.dry_run = true,
             Long("keep-source") => args.keep_source = true,
             Long("force") => args.force = true,
             Value(v) if args.command.is_empty() => args.command = v.string()?,

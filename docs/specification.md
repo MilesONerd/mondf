@@ -80,7 +80,7 @@ Other states: `missing`, `broken-link`, `wrong-type`, `perms-changed`, `source-m
 | `prune` | removes orphan links and state entries; never deletes copies |
 | `init [path]` | creates a commented `dotfiles.toml` |
 
-Options: `--dry-run`, `--force`, `--profile`, `--repo`, `--version` and `--help`. `add` also takes
+Options: `-n`/`--dry-run`, `--force`, `--profile`, `--repo`, `--version` and `--help`. `add` also takes
 `--mode`, `--name` and `--source`; `untrack` takes `--keep-source`.
 
 Exit codes: `0` clean, `1` divergence, refusal or per-file error, `2` usage or configuration error.
