@@ -58,6 +58,11 @@ pub fn decode(text: &str) -> Option<[u8; 32]> {
 /// Current time in UTC, RFC 3339.
 pub fn now() -> String {
     let secs = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs()) as i64;
+    format_utc(secs)
+}
+
+/// Formats seconds since the Unix epoch as RFC 3339 in UTC.
+fn format_utc(secs: i64) -> String {
     let (days, rest) = (secs.div_euclid(86_400), secs.rem_euclid(86_400));
     // civil_from_days algorithm (Howard Hinnant).
     let z = days + 719_468;
@@ -96,5 +101,36 @@ impl State {
         file.sync_all()?;
         fs::rename(tmp, path)?;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn formats_leap_years_century_rules_and_boundaries() {
+        for (secs, expected) in [
+            (0, "1970-01-01T00:00:00Z"),
+            (946_684_799, "1999-12-31T23:59:59Z"),
+            (946_684_800, "2000-01-01T00:00:00Z"),
+            (951_827_696, "2000-02-29T12:34:56Z"),
+            (1_709_164_800, "2024-02-29T00:00:00Z"),
+            (1_709_251_200, "2024-03-01T00:00:00Z"),
+            (1_777_593_599, "2026-04-30T23:59:59Z"),
+            (1_777_593_600, "2026-05-01T00:00:00Z"),
+            (4_107_542_399, "2100-02-28T23:59:59Z"),
+            (4_107_542_400, "2100-03-01T00:00:00Z"),
+            (13_574_563_200, "2400-02-29T00:00:00Z"),
+        ] {
+            assert_eq!(format_utc(secs), expected, "{secs}");
+        }
+    }
+
+    #[test]
+    fn now_is_an_rfc3339_utc_timestamp() {
+        let shape: String =
+            now().chars().map(|c| if c.is_ascii_digit() { '0' } else { c }).collect();
+        assert_eq!(shape, "0000-00-00T00:00:00Z");
     }
 }
