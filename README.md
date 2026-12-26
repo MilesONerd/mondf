@@ -14,7 +14,7 @@ Each [release](https://github.com/MilesONerd/mondf/releases) has binaries named
 |---|---|
 | Linux (static musl) | `x86_64`, `aarch64`, `riscv64` |
 | macOS | `x86_64`, `aarch64` |
-| FreeBSD 15.1 | `x86_64`, `aarch64`, `riscv64` (when available) |
+| FreeBSD 15.1 | `x86_64`, `aarch64` |
 | OpenBSD 8.0 | `x86_64`, `aarch64`, `riscv64` |
 | NetBSD 11 | `x86_64`, `aarch64` |
 | DragonFly BSD 6.4 | `x86_64` |
