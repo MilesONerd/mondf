@@ -9,6 +9,7 @@ pub enum Os {
     FreeBsd,
     OpenBsd,
     NetBsd,
+    DragonFly,
     MacOs,
 }
 

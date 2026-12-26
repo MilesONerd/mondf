@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- DragonFly BSD support.
 - Format `version` in `state.lock`. Existing files are read as version 1, and unknown versions are
   refused.
 

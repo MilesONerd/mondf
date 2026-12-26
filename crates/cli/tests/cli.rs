@@ -2,6 +2,10 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
 
+/// Every supported system, so the tests run on all of them.
+const PROFILES: &str = "[profile.l]\nos='linux'\n[profile.f]\nos='freebsd'\n[profile.o]\nos='openbsd'\n\
+    [profile.n]\nos='netbsd'\n[profile.d]\nos='dragonfly'\n[profile.m]\nos='macos'\n";
+
 struct Home(PathBuf);
 
 impl Home {
@@ -10,9 +14,7 @@ impl Home {
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(dir.join(".dotfiles")).unwrap();
         let dir = fs::canonicalize(dir).unwrap();
-        let profiles =
-            "[profile.l]\nos='linux'\n[profile.f]\nos='freebsd'\n[profile.m]\nos='macos'\n";
-        fs::write(dir.join(".dotfiles/dotfiles.toml"), format!("{profiles}{toml}")).unwrap();
+        fs::write(dir.join(".dotfiles/dotfiles.toml"), format!("{PROFILES}{toml}")).unwrap();
         Home(dir)
     }
     fn write(&self, path: &str, text: &str) {
@@ -68,7 +70,10 @@ fn prune_removes_orphan_links_but_never_copies() {
     h.write(".dotfiles/n/y", "y\n");
     assert_eq!(h.run(&["apply"]).0, 0);
     fs::remove_file(h.0.join(".dotfiles/n/y")).unwrap();
-    h.write(".dotfiles/dotfiles.toml", "[profile.l]\nos='linux'\n[profile.f]\nos='freebsd'\n[profile.m]\nos='macos'\n[[dot]]\nname='n'\nsource='n'\ntarget='.n'\n");
+    h.write(
+        ".dotfiles/dotfiles.toml",
+        &format!("{PROFILES}[[dot]]\nname='n'\nsource='n'\ntarget='.n'\n"),
+    );
     assert!(h.run(&["status"]).1.contains("orphaned"));
     let (code, out) = h.run(&["prune"]);
     assert_eq!(code, 0, "{out}");
@@ -149,7 +154,7 @@ fn never_writes_through_a_parent_link_into_the_repo() {
 fn init_template_has_a_profile_for_every_system() {
     let h = Home::new("init", "");
     assert_eq!(h.run(&["init", "fresh"]).0, 0);
-    for profile in ["linux", "freebsd", "openbsd", "netbsd", "macos"] {
+    for profile in ["linux", "freebsd", "openbsd", "netbsd", "dragonfly", "macos"] {
         let (code, out) = h.run(&["status", "--repo", "fresh", "--profile", profile]);
         assert_eq!(code, 0, "{out}");
     }
@@ -205,7 +210,7 @@ fn force_never_moves_a_directory_that_holds_the_repo() {
     h.write("nest/repo/f", "f\n");
     h.write(
         "nest/repo/dotfiles.toml",
-        "[profile.l]\nos='linux'\n[profile.f]\nos='freebsd'\n[[dot]]\nname='n'\nsource='f'\ntarget='nest'\n",
+        &format!("{PROFILES}[[dot]]\nname='n'\nsource='f'\ntarget='nest'\n"),
     );
     let (code, out) = h.run(&["apply", "--force", "--repo", "nest/repo"]);
     assert_eq!(code, 1, "{out}");

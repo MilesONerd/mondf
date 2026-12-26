@@ -36,6 +36,7 @@ enum RawOs {
     FreeBsd,
     OpenBsd,
     NetBsd,
+    DragonFly,
     MacOs,
 }
 
@@ -46,6 +47,7 @@ impl From<RawOs> for Os {
             RawOs::FreeBsd => Os::FreeBsd,
             RawOs::OpenBsd => Os::OpenBsd,
             RawOs::NetBsd => Os::NetBsd,
+            RawOs::DragonFly => Os::DragonFly,
             RawOs::MacOs => Os::MacOs,
         }
     }

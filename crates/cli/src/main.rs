@@ -46,6 +46,9 @@ os = \"openbsd\"
 [profile.netbsd]
 os = \"netbsd\"
 
+[profile.dragonfly]
+os = \"dragonfly\"
+
 [profile.macos]
 os = \"macos\"
 
@@ -105,6 +108,7 @@ fn current_os() -> Result<Os> {
         "freebsd" => Os::FreeBsd,
         "openbsd" => Os::OpenBsd,
         "netbsd" => Os::NetBsd,
+        "dragonfly" => Os::DragonFly,
         "macos" => Os::MacOs,
         other => return Err(format!("unsupported system: {other}").into()),
     })
