@@ -94,6 +94,7 @@ Other states: `missing`, `broken-link`, `wrong-type`, `perms-changed`, `source-m
 | `untrack <item...>` | stops managing items |
 | `prune` | removes orphan links and state entries; never deletes copies |
 | `init [path]` | creates a commented `dotfiles.toml` |
+| `update` | installs the latest signed release; `-n` only checks |
 
 Options: `-n`/`--dry-run`, `--force`, `--profile`, `--repo`, `--version` and `--help`. `add` also takes
 `--mode`, `--name` and `--source`; `untrack` takes `--keep-source`.
@@ -115,7 +116,10 @@ backup. `--keep-source` keeps everything, and a source shared with another item 
 - A directory that holds the repo or the backups is never moved.
 - Copies are written to a temporary file and renamed.
 - `add` refuses known sensitive paths, such as `.ssh`, `.gnupg`, `.aws` and shell history.
-- mondf uses no network, no version control and no privilege escalation.
+- Only `update` uses the network, and only when called. It verifies the SSH signature with the key
+  built into the binary, then the checksum, and refuses older versions. Builds without the
+  `self-update` feature have no update code.
+- mondf uses no version control and no privilege escalation.
 
 ## Out of scope
 

@@ -25,6 +25,24 @@ Each [release](https://github.com/MilesONerd/mondf/releases) has binaries named
 install -m 755 mondf-x86_64-linux-musl ~/.local/bin/mondf   # pick your platform
 ```
 
+## Update
+
+```sh
+mondf update --dry-run   # only tells whether there is a new version
+mondf update
+```
+
+It downloads the latest release with `curl`, `wget`, `fetch` or `ftp`, checks the signature with
+`ssh-keygen` and then the BLAKE3 checksum, and replaces the binary. Nothing changes if any step
+fails.
+
+Packagers disable it with `--no-default-features`, and may set `MONDF_PACKAGE_MANAGER` to name the
+package manager in the message:
+
+```sh
+MONDF_PACKAGE_MANAGER=pacman cargo build --release --locked --no-default-features
+```
+
 ## Build
 
 Requires Rust 1.88 or newer and a C compiler.

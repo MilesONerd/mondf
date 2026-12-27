@@ -44,7 +44,8 @@ for explicit approval. GitHub Actions are pinned by commit SHA.
 gh release download <tag> --repo MilesONerd/mondf
 sha256sum --check SHA256SUMS
 ssh-keygen -Y sign -f ~/.ssh/mondf_release -n file SHA256SUMS
-gh release upload <tag> SHA256SUMS.sig --repo MilesONerd/mondf
+ssh-keygen -Y sign -f ~/.ssh/mondf_release -n file BLAKE3SUMS   # used by `mondf update`
+gh release upload <tag> SHA256SUMS.sig BLAKE3SUMS.sig --repo MilesONerd/mondf
 gh release edit <tag> --repo MilesONerd/mondf --draft=false
 ```
 

@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `add` records `permissions` (for `copy`) and `dir_permissions` when modes are not the usual
   `644` and `755`.
+- `update` command, verifying the release signature and checksum. Packagers can disable it by
+  building without the `self-update` feature.
 - `dir_permissions` field for the directories of a directory item. Releases up to 0.3.0 reject a
   `dotfiles.toml` that uses it.
 
