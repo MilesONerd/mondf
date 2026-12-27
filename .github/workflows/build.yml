@@ -102,6 +102,7 @@ jobs:
           cargo test --locked
           cargo build --release --locked
           sh .github/scripts/package.sh target/release/mondf "mondf-${{ matrix.arch }}-macos"
+          sh .github/scripts/macos-packages.sh "${{ matrix.arch }}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mondf-${{ matrix.arch }}-macos
