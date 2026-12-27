@@ -19,8 +19,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { arch: x86_64, runner: ubuntu-24.04 }
-          - { arch: aarch64, runner: ubuntu-24.04-arm }
+          - { arch: x86_64, deb: amd64, runner: ubuntu-24.04 }
+          - { arch: aarch64, deb: arm64, runner: ubuntu-24.04-arm }
     runs-on: ${{ matrix.runner }}
     steps:
       - name: Checkout
@@ -33,13 +33,14 @@ jobs:
           TARGET: ${{ matrix.arch }}-unknown-linux-musl
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends musl-tools
+          sudo apt-get install -y --no-install-recommends musl-tools rpm
           rustup toolchain install
           rustup target add "$TARGET"
           cargo test --locked --target "$TARGET"
           cargo build --release --locked --target "$TARGET"
           if readelf -d "target/$TARGET/release/mondf" | grep -q NEEDED; then echo "not static"; exit 1; fi
           sh .github/scripts/package.sh "target/$TARGET/release/mondf" "mondf-${TARGET/-unknown/}"
+          sh .github/scripts/linux-packages.sh "$TARGET" "${{ matrix.arch }}" "${{ matrix.deb }}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mondf-${{ matrix.arch }}-linux-musl
@@ -64,7 +65,7 @@ jobs:
       - name: Test under QEMU and build
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends qemu-user-static
+          sudo apt-get install -y --no-install-recommends qemu-user-static rpm
           # The tests spawn the built binary, so the kernel must know how to run it.
           test -e /proc/sys/fs/binfmt_misc/qemu-riscv64 || sudo systemctl restart systemd-binfmt
           rustup toolchain install
@@ -74,6 +75,7 @@ jobs:
           # Fails if the binary needs any shared library.
           if readelf -d "target/$TARGET/release/mondf" | grep -q NEEDED; then echo "not static"; exit 1; fi
           sh .github/scripts/package.sh "target/$TARGET/release/mondf" mondf-riscv64-linux-musl
+          sh .github/scripts/linux-packages.sh "$TARGET" riscv64 riscv64
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mondf-riscv64-linux-musl

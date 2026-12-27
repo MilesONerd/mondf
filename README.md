@@ -25,6 +25,19 @@ Each [release](https://github.com/MilesONerd/mondf/releases) has binaries named
 install -m 755 mondf-x86_64-linux-musl ~/.local/bin/mondf   # pick your platform
 ```
 
+## Packages
+
+Releases also carry `.deb` and `.rpm` packages for `x86_64`, `aarch64` and `riscv64`. They are built
+without self-update, as are the `-packaged` binaries meant for package recipes.
+
+For the AUR, generate a `PKGBUILD`:
+
+```sh
+export MAINTAINER="Name <email>"
+scripts/packaging/arch/pkgbuild-bin.sh <version>   # mondf-bin, from a signed release
+scripts/packaging/arch/pkgbuild-git.sh             # mondf-git
+```
+
 ## Update
 
 ```sh
