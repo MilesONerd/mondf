@@ -340,3 +340,81 @@ fn add_records_unusual_modes_only() {
     assert_eq!(code, 0, "{out}");
     assert_eq!(h.read(".dotfiles/dotfiles.toml").matches("permissions").count(), 2);
 }
+
+/// Runs a copy of mondf with fake `curl` and `ssh-keygen`, so nothing touches the network.
+#[cfg(feature = "self-update")]
+fn update_with(h: &Home, signature: &str, sum: Option<&str>, args: &[&str]) -> (i32, String) {
+    let asset = match std::env::consts::OS {
+        "linux" => "linux-musl",
+        "openbsd" => "openbsd8.0",
+        "netbsd" => "netbsd11",
+        "dragonfly" => "dragonfly6.4",
+        other => other,
+    };
+    let asset = format!("mondf-{}-{asset}", std::env::consts::ARCH);
+    let script = |path: &str, body: &str| {
+        h.write(path, &format!("#!/bin/sh\n{body}\n"));
+        chmod(h.0.join(path), 0o755);
+    };
+    script(&format!("release/{asset}"), "echo mondf 99.0.0");
+    let real =
+        mondf_state::encode(mondf_state::hash_file(&h.0.join("release").join(&asset)).unwrap());
+    let sum = sum.unwrap_or_else(|| real.trim_start_matches("blake3:"));
+    h.write("release/BLAKE3SUMS", &format!("{sum}  {asset}\n"));
+    h.write("release/BLAKE3SUMS.sig", signature);
+    // The last two arguments are the destination and the URL.
+    script(
+        "tools/curl",
+        "PATH=/bin:/usr/bin; for a; do to=$url; url=$a; done; cp \"$HOME/release/${url##*/}\" \"$to\"",
+    );
+    script("tools/ssh-keygen", "PATH=/bin:/usr/bin; for a; do sig=$a; done; grep -q good \"$sig\"");
+    let exe = h.0.join("bin/mondf");
+    fs::create_dir_all(h.0.join("bin")).unwrap();
+    fs::copy(env!("CARGO_BIN_EXE_mondf"), &exe).unwrap();
+    // A test running in parallel may briefly hold the fresh copy open for writing.
+    let out = loop {
+        let run = Command::new(&exe)
+            .arg("update")
+            .args(args)
+            .env_clear()
+            .env("HOME", &h.0)
+            .env("PATH", h.0.join("tools"))
+            .output();
+        match run {
+            Err(e) if e.kind() == std::io::ErrorKind::ExecutableFileBusy => continue,
+            run => break run.unwrap(),
+        }
+    };
+    let text = [out.stdout, out.stderr].concat();
+    (out.status.code().unwrap(), String::from_utf8_lossy(&text).into_owned())
+}
+
+#[cfg(feature = "self-update")]
+#[test]
+fn update_replaces_the_binary_only_when_verified() {
+    let h = Home::new("update", "");
+    let unchanged = || {
+        fs::read(h.0.join("bin/mondf")).unwrap() == fs::read(env!("CARGO_BIN_EXE_mondf")).unwrap()
+    };
+    let (code, out) = update_with(&h, "bad", None, &[]);
+    assert_eq!(code, 2, "{out}");
+    assert!(out.contains("signature verification failed") && unchanged(), "{out}");
+    let (code, out) = update_with(&h, "good", Some("00"), &[]);
+    assert_eq!(code, 2, "{out}");
+    assert!(out.contains("checksum mismatch") && unchanged(), "{out}");
+    let (code, out) = update_with(&h, "good", None, &["--dry-run"]);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("update available: 99.0.0") && unchanged(), "{out}");
+    let (code, out) = update_with(&h, "good", None, &[]);
+    assert_eq!(code, 0, "{out}");
+    assert!(h.read("bin/mondf").contains("99.0.0"), "{out}");
+}
+
+#[cfg(not(feature = "self-update"))]
+#[test]
+fn update_is_disabled_in_packaged_builds() {
+    let h = Home::new("packaged", "");
+    let (code, out) = h.run(&["update"]);
+    assert_eq!(code, 2, "{out}");
+    assert!(out.contains("self-update is disabled"), "{out}");
+}

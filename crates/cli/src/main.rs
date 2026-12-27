@@ -1,5 +1,7 @@
 mod add;
 mod untrack;
+#[cfg(feature = "self-update")]
+mod update;
 
 use std::env;
 use std::fs;
@@ -25,6 +27,7 @@ commands:
   add <path>          declare a file or directory
   untrack <item...>   stop managing items, leaving real files behind
   init [path]         create the dotfiles directory
+  update              install the latest signed release
 
 options:
   --mode <mode>  --name <name>  --source <path-in-repo>   (add)
@@ -318,8 +321,27 @@ fn handle(
     Ok(true)
 }
 
+#[cfg(feature = "self-update")]
+fn self_update(args: &Args) -> Result<()> {
+    update::run(args.dry_run)
+}
+
+#[cfg(not(feature = "self-update"))]
+fn self_update(_: &Args) -> Result<()> {
+    let manager = option_env!("MONDF_PACKAGE_MANAGER").unwrap_or("your package manager");
+    Err(format!(
+        "self-update is disabled in this build.\nUpdate it with {manager}, or uninstall it and \
+         install from\na release or from source: https://gitlab.com/MilesONerd/mondf"
+    )
+    .into())
+}
+
 /// Returns `false` if something diverges or was refused.
 fn run(args: Args) -> Result<bool> {
+    if args.command == "update" {
+        self_update(&args)?;
+        return Ok(true);
+    }
     let home = var("HOME").ok_or("HOME is not set")?;
     if args.command == "init" {
         init(&args, &home)?;

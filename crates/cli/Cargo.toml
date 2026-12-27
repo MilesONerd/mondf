@@ -18,3 +18,8 @@ toml_edit = "0.25.22"
 [[bin]]
 name = "mondf"
 path = "src/main.rs"
+
+[features]
+default = ["self-update"]
+# Packagers build with --no-default-features.
+self-update = []
