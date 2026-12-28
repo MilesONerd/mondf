@@ -30,7 +30,11 @@ install -m 755 mondf-x86_64-linux-musl ~/.local/bin/mondf   # pick your platform
 Releases also carry `.deb` and `.rpm` packages for `x86_64`, `aarch64` and `riscv64`. They are built
 without self-update, as are the `-packaged` binaries meant for package recipes.
 
-The macOS `-packaged` binaries are meant for Homebrew.
+The macOS `-packaged` binaries are meant for Homebrew. Write the formula into a tap checkout:
+
+```sh
+scripts/packaging/homebrew/formula.sh <version> ../homebrew-tap
+```
 
 For the AUR, generate a `PKGBUILD`:
 
