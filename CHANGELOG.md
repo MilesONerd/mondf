@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `644` and `755`.
 - `.deb` and `.rpm` packages in releases, and scripts that write the `mondf-bin` and `mondf-git`
   `PKGBUILD` files.
-- macOS binaries without self-update, for Homebrew.
+- macOS binaries without self-update, and a script that writes the Homebrew formula.
 - `update` command, verifying the release signature and checksum. Packagers can disable it by
   building without the `self-update` feature.
 - `dir_permissions` field for the directories of a directory item. Releases up to 0.3.0 reject a

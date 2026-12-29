@@ -81,7 +81,7 @@ check the signature, then the checksum:
 ssh-keygen -Y verify -f allowed_signers -I projects@milesonerd.aleeas.com \
   -n file -s SHA256SUMS.sig < SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS
-b3sum --check BLAKE3SUMS   # needs both binaries
+b3sum --check BLAKE3SUMS   # alternative; reports the files you did not download as missing
 ```
 
 ## Usage
@@ -103,6 +103,7 @@ mondf apply --dry-run
 | `untrack` | stops managing an item, leaving real files behind |
 | `prune` | removes orphans |
 | `init` | creates the dotfiles directory |
+| `update` | installs the latest signed release |
 
 | Option | What it does |
 |---|---|
