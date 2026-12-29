@@ -31,6 +31,8 @@ riscv64=$(sum mondf-riscv64-linux-musl-packaged)
 raw="https://raw.githubusercontent.com/MilesONerd/mondf/v$version"
 fetch "$raw/LICENSE-MIT" LICENSE-MIT
 license=$(sha256sum "$work/LICENSE-MIT" | cut -d' ' -f1)
+fetch "$raw/LICENSE-APACHE" LICENSE-APACHE
+license_apache=$(sha256sum "$work/LICENSE-APACHE" | cut -d' ' -f1)
 
 mkdir -p "$out"
 cat > "$out/PKGBUILD" <<PKGBUILD
@@ -45,11 +47,11 @@ license=('MIT OR Apache-2.0')
 provides=('mondf')
 conflicts=('mondf')
 options=('!strip')
-source=("LICENSE-MIT-\$pkgver::$raw/LICENSE-MIT")
+source=("LICENSE-MIT-\$pkgver::$raw/LICENSE-MIT" "LICENSE-APACHE-\$pkgver::$raw/LICENSE-APACHE")
 source_x86_64=("mondf-\$pkgver-x86_64::$release/mondf-x86_64-linux-musl-packaged")
 source_aarch64=("mondf-\$pkgver-aarch64::$release/mondf-aarch64-linux-musl-packaged")
 source_riscv64=("mondf-\$pkgver-riscv64::$release/mondf-riscv64-linux-musl-packaged")
-sha256sums=('$license')
+sha256sums=('$license' '$license_apache')
 sha256sums_x86_64=('$x86_64')
 sha256sums_aarch64=('$aarch64')
 sha256sums_riscv64=('$riscv64')
@@ -57,6 +59,8 @@ sha256sums_riscv64=('$riscv64')
 package() {
   install -Dm755 "\$srcdir/mondf-\$pkgver-\$CARCH" "\$pkgdir/usr/bin/mondf"
   install -Dm644 "\$srcdir/LICENSE-MIT-\$pkgver" "\$pkgdir/usr/share/licenses/\$pkgname/LICENSE-MIT"
+  install -Dm644 "\$srcdir/LICENSE-APACHE-\$pkgver" "\$pkgdir/usr/share/licenses/\$pkgname/LICENSE-APACHE"
 }
 PKGBUILD
-echo "wrote $out/PKGBUILD; run: makepkg --printsrcinfo > .SRCINFO"
+command -v makepkg >/dev/null && (cd "$out" && makepkg --printsrcinfo > .SRCINFO) || echo "run: makepkg --printsrcinfo > .SRCINFO"
+echo "wrote $out/PKGBUILD"

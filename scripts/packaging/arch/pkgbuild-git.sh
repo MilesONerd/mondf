@@ -53,7 +53,9 @@ package() {
   cd mondf
   install -Dm755 target/release/mondf "$pkgdir/usr/bin/mondf"
   install -Dm644 LICENSE-MIT "$pkgdir/usr/share/licenses/$pkgname/LICENSE-MIT"
+  install -Dm644 LICENSE-APACHE "$pkgdir/usr/share/licenses/$pkgname/LICENSE-APACHE"
 }
 PKGBUILD
 } > "$out/PKGBUILD"
-echo "wrote $out/PKGBUILD; run: makepkg --printsrcinfo > .SRCINFO"
+command -v makepkg >/dev/null && (cd "$out" && makepkg --printsrcinfo > .SRCINFO) || echo "run: makepkg --printsrcinfo > .SRCINFO"
+echo "wrote $out/PKGBUILD"
