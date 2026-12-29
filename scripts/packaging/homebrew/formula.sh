@@ -24,6 +24,8 @@ sum() {
 }
 arm=$(sum mondf-aarch64-macos-packaged)
 intel=$(sum mondf-x86_64-macos-packaged)
+linux_arm=$(sum mondf-aarch64-linux-musl-packaged)
+linux_intel=$(sum mondf-x86_64-linux-musl-packaged)
 
 mkdir -p "$tap/Formula"
 cat > "$tap/Formula/mondf.rb" <<FORMULA
@@ -32,8 +34,6 @@ class Mondf < Formula
   homepage "https://gitlab.com/MilesONerd/mondf"
   version "$version"
   license any_of: ["MIT", "Apache-2.0"]
-
-  depends_on :macos
 
   on_macos do
     on_arm do
@@ -44,6 +44,18 @@ class Mondf < Formula
     on_intel do
       url "$release/mondf-x86_64-macos-packaged", using: :nounzip
       sha256 "$intel"
+    end
+  end
+
+  on_linux do
+    on_arm do
+      url "$release/mondf-aarch64-linux-musl-packaged", using: :nounzip
+      sha256 "$linux_arm"
+    end
+
+    on_intel do
+      url "$release/mondf-x86_64-linux-musl-packaged", using: :nounzip
+      sha256 "$linux_intel"
     end
   end
 
