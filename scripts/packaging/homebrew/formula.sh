@@ -33,17 +33,19 @@ class Mondf < Formula
   version "$version"
   license any_of: ["MIT", "Apache-2.0"]
 
-  on_arm do
-    url "$release/mondf-aarch64-macos-packaged"
-    sha256 "$arm"
-  end
-
-  on_intel do
-    url "$release/mondf-x86_64-macos-packaged"
-    sha256 "$intel"
-  end
-
   depends_on :macos
+
+  on_macos do
+    on_arm do
+      url "$release/mondf-aarch64-macos-packaged", using: :nounzip
+      sha256 "$arm"
+    end
+
+    on_intel do
+      url "$release/mondf-x86_64-macos-packaged", using: :nounzip
+      sha256 "$intel"
+    end
+  end
 
   def install
     bin.install Dir["mondf-*"].first => "mondf"
