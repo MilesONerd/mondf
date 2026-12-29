@@ -32,7 +32,6 @@ cat > "$tap/Formula/mondf.rb" <<FORMULA
 class Mondf < Formula
   desc "Small dotfiles manager"
   homepage "https://gitlab.com/MilesONerd/mondf"
-  version "$version"
   license any_of: ["MIT", "Apache-2.0"]
 
   on_macos do
